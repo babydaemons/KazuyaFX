@@ -17,6 +17,14 @@ $certStoreLocation = "cert:\LocalMachine\My"
 # ファイルから最初の行を読み込む
 $domainName = Get-Content -Path $domainNamePath -TotalCount 1
 
+# 管理者権限が必要かどうか確認する
+If (-Not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltinRole] "Administrator"))
+{
+    # 管理者権限で再実行する
+    Start-Process powershell "-File `"$PSCommandPath`"" -Verb RunAs
+    Exit
+}
+
 ##########################################################################################
 # ステップ1: IIS をインストール
 # 管理ツールも含めて IIS をインストール
