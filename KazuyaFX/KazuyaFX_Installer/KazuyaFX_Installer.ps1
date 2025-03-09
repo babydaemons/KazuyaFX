@@ -1,6 +1,6 @@
 ﻿# === ログファイル設定 ===
 $timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
-$logFile = "SetupKazuyaFX-$timestamp.log"
+$logFile = "KazuyaFX_Installer-$timestamp.log"
 
 # ログファイルが使用中なら、新しいファイル名を作成
 function Get-AvailablelogFile {
@@ -107,11 +107,14 @@ $Config = Read-IniFile -iniPath "C:\Users\Administrator\Desktop\KazuyaFX.ini"
 $DomainName = $Config["KazuyaFX"]["DomainName"]
 $MailAddress = $Config["KazuyaFX"]["MailAddress"]
 
+$AppDir = "C:\KazuyaFX"
+Remove-Item $AppDir -Recurse -Force -Verbose:$false; Create-Folder -FolderPath $AppDir
+Write-Host "#### Nginx を解凍中..." -ForegroundColor Cyan
+Expand-Archive -Path ".\KazuyaFX_server.zip" -DestinationPath $AppDir -Force -Verbose:$false | Out-Null
+
 # === コンソールのタイトルを変更 ===
 $host.UI.RawUI.WindowTitle = "KazuyaFX インストーラー"
 Write-Host "#### KazuyaFX のインストールを開始します..." -ForegroundColor Yellow
-$AppDir = "C:\KazuyaFX"
-Remove-Item $AppDir -Recurse -Force -Verbose:$false; Create-Folder -FolderPath $AppDir
 $ArchiveDir = "$AppDir\archive"; Create-Folder -FolderPath $ArchiveDir
 $WebRoot = "$AppDir\webroot"; Create-Folder -FolderPath $WebRoot
 $CertDir = "$AppDir\certificate"; Create-Folder -FolderPath $CertDir
@@ -197,6 +200,7 @@ function Install-Nginx {
     Write-Host "#### Nginx を解凍中..." -ForegroundColor Blue
     Expand-Archive -Path $zipFilePath -DestinationPath $AppDir -Force -Verbose:$false | Out-Null
     Move-Item "$AppDir\nginx-1.27.4\*" $NginxDir -Verbose:$false | Out-Null
+    Remove-Item "$AppDir\nginx-1.27.4" -Recurse -Force -Verbose:$false | Out-Null
 
     if (Test-Path "$NginxDir\nginx.exe") {
         Write-Host "#### Nginx のインストールに成功しました。" -ForegroundColor Cyan
@@ -253,12 +257,12 @@ function Create-Certificate {
     $nginxConfig = @"
 server {
     listen 443 ssl;
-    server_name $DomainName;
+    server_name !!!DomainName!!!;
 
     # 証明書の設定
-    ssl_certificate     C:/KazuyaFX/certificate/$DomainName-crt.pem;
-    ssl_certificate_key C:/KazuyaFX/certificate/$DomainName-key.pem;
-    ssl_trusted_certificate C:/KazuyaFX/certificate/$DomainName-chain.pem;
+    ssl_certificate     C:/KazuyaFX/certificate/!!!DomainName!!!-crt.pem;
+    ssl_certificate_key C:/KazuyaFX/certificate/!!!DomainName!!!-key.pem;
+    ssl_trusted_certificate C:/KazuyaFX/certificate/!!!DomainName!!!-chain.pem;
 
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_ciphers HIGH:!aNULL:!MD5;
@@ -270,32 +274,32 @@ server {
     add_header X-Frame-Options DENY;
     add_header X-XSS-Protection "1; mode=block";
 
-    # ① Host が $DomainName でなければ遮断
-    if (\$host != "$DomainName") {
+    # ① Host が !!!DomainName!!! でなければ遮断
+    if (@host != "!!!DomainName!!!") {
         return 403;
     }
 
     # ② クエリパラメータ sessionId のチェック
-    set \$valid_sessionId 0;
-    if (\$arg_sessionId = "a17f532eb443b7e6713054ba5839b26b383ee3fd498922fe6ca173b0705dd8369fa1ecd2ef9d8dcd0c529612fee0012fb5431d598918d4dec785e5aad11b281aee76d5438df23a2e8f6cd5a543de93e6bebcab08ff526855aae98cf5085c8b613bdbd8fa5ca45ab58d9cea00e10af19def70cda175c3af75511c187f4b229815") {
-        set \$valid_sessionId 1;
+    set @valid_sessionId 0;
+    if (@arg_sessionId = "a17f532eb443b7e6713054ba5839b26b383ee3fd498922fe6ca173b0705dd8369fa1ecd2ef9d8dcd0c529612fee0012fb5431d598918d4dec785e5aad11b281aee76d5438df23a2e8f6cd5a543de93e6bebcab08ff526855aae98cf5085c8b613bdbd8fa5ca45ab58d9cea00e10af19def70cda175c3af75511c187f4b229815") {
+        set @valid_sessionId 1;
     }
 
-    if (\$valid_sessionId = 0) {
+    if (@valid_sessionId = 0) {
         return 403;
     }
 
     # ③ 転送先 (sessionIdを削除)
     location / {
-        set \$query \$request_uri;
-        if (\$query ~* "(.*)(\\?|&)sessionId=[^&]*(.*)") {
-            set \$query \$1\$3;
+        set @query @request_uri;
+        if (@query ~* "(.*)(\\?|&)sessionId=[^&]*(.*)") {
+            set @query @1@3;
         }
 
-        proxy_pass http://127.0.0.1:5000\$query;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_pass http://127.0.0.1:5000\@query;
+        proxy_set_header Host @host;
+        proxy_set_header X-Real-IP @remote_addr;
+        proxy_set_header X-Forwarded-For @proxy_add_x_forwarded_for;
     }
 }
 "@
@@ -303,7 +307,7 @@ server {
     # 出力先ファイルのパス
     $outputPath = "$NginxDir\conf\nginx.conf"
     # 設定ファイルを書き出し
-    $nginxConfig | Set-Content -Path $outputPath -Encoding UTF8
+    $nginxConfig.Replace("!!!DomainName!!!", $DomainName).Replace("@", "$") | Set-Content -Path $outputPath -Encoding UTF8
     Write-Host "#### nginx.conf が $outputPath に作成されました。" -ForegroundColor Blue
 }
     
