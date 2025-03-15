@@ -14,7 +14,6 @@
     #include "ErrorDescriptionMT4.mqh"
 #endif 
 
-#define API_KEY    "0163655e13d0e8f87d8c50140024bff3fa16510f1b0103aad40a7c7af2fc48934630a60beea6eddb453a903c106f7972e7fbaeb305adcc2b08e8ff4fb8ad8d17"
 #define HTTP_ERROR "※※※※※※※※※※※※※※※※※※※※"
 
 bool STOPPED_BY_HTTP_ERROR = false;
@@ -27,14 +26,14 @@ string Get(string uri, int& res, int retry_max, int retry_interval) {
     char result[];
     string result_headers;
     int retry_count = 0;
-    string url_with_key = uri + "&session_id=" + API_KEY;
+    string headers = "Authorization: Bearer 0163655e13d0e8f87d8c50140024bff3fa16510f1b0103aad40a7c7af2fc48934630a60beea6eddb453a903c106f7972e7fbaeb305adcc2b08e8ff4fb8ad8d17";
 
     while (true) {
         res = WebRequest("GET", uri, headers, 1000, data, result, result_headers);
         if (res == 200) {
             break;
         }
-        if (res == 404 /*|| res == -1*/) {
+        if (res == 404 || res == -1) {
             STOPPED_BY_HTTP_ERROR = true;
             return HTTP_ERROR;
         }
