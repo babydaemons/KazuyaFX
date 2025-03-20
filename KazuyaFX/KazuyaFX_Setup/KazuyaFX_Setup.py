@@ -17,7 +17,7 @@ if os.path.exists(extract_path):
     shutil.rmtree(extract_path)
 
 # ZIP ファイルのパス
-zip_file = os.path.join(sys._MEIPASS, "KazuyaFX.zip")
+zip_file = os.path.join(sys._MEIPASS, "KazuyaFX_Setup.zip")
 
 # ZIP を展開
 if not os.path.exists(extract_path):

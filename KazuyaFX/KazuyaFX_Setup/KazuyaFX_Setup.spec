@@ -5,10 +5,10 @@ from PyInstaller.utils.hooks import collect_data_files
 
 # PyInstaller スペックファイル
 a = Analysis(
-    ["KazuyaFX.py"],
+    ["KazuyaFX_Setup.py"],
     pathex=["."],
     binaries=[],
-    datas=[("KazuyaFX.zip", ".")],  # ZIP をリソースに含める
+    datas=[("KazuyaFX_Setup.zip", ".")],  # ZIP をリソースに含める
     hiddenimports=[],
     hookspath=[],
     runtime_hooks=[],
@@ -25,11 +25,11 @@ exe = EXE(
     a.binaries,
     a.zipfiles,
     a.datas,
-    name="KazuyaFX",
+    name="KazuyaFX_Setup",
     debug=False,
     strip=False,
     upx=True,
     console=True,  # ここを変更（コンソール表示）
-    icon="KazuyaFX.ico",  # アイコン指定
+    icon="KazuyaFX_Setup.ico",  # アイコン指定
     singlefile=True,  # これを追加（One-File モード）
 )
